@@ -1,0 +1,56 @@
+
+from src.config import get_cached_llm, get_model_name
+from src.prompts import JUNIOR_3_SYSTEM, JUNIOR_3_USER
+from src.retry import parse_or_retry
+from src.schemas import PipelineState, validate_hypothesis
+from src.tools import react_junior_agent
+
+def junior_3_node(state: PipelineState) -> dict:
+    llm = get_cached_llm("junior_3")
+    model_name = get_model_name("junior_3")
+    question = state["research_question"]
+    user_prompt = JUNIOR_3_USER.format(research_question=question)
+
+    try:
+        raw_text, pt1, ct1 = react_junior_agent(
+            llm=llm,
+            system_prompt=JUNIOR_3_SYSTEM,
+            research_question=user_prompt,
+            agent_id="junior_3",
+        )
+        result, pt2, ct2 = parse_or_retry(
+            raw_text=raw_text,
+            llm=llm,
+            system_prompt=JUNIOR_3_SYSTEM,
+            original_user_prompt=user_prompt,
+            schema_validator=validate_hypothesis,
+        )
+        result["model_used"] = model_name
+        return {
+            "hypothesis_junior_3": result,
+            "all_sources": result.get("sources", []),
+            "all_prior_art_flags": result.get("prior_art_flags", []),
+            "all_knowledge_gaps": result.get("knowledge_gaps", []),
+            "node_tokens": {"junior_3": {"prompt": pt1 + pt2, "completion": ct1 + ct2, "model": model_name}},
+            "errors": [],
+        }
+    except Exception as e:
+        stub = {
+            "agent": "junior_3",
+            "model_used": model_name,
+            "hypothesis": "Unable to generate hypothesis — see errors",
+            "confidence": 0.1,
+            "mechanism": "Unknown",
+            "evidence_summary": f"Junior 3 failed: {e}",
+            "sources": [],
+            "prior_art_flags": [],
+            "knowledge_gaps": [str(e)],
+        }
+        return {
+            "hypothesis_junior_3": stub,
+            "all_sources": [],
+            "all_prior_art_flags": [],
+            "all_knowledge_gaps": [],
+            "node_tokens": {"junior_3": {"prompt": 0, "completion": 0, "model": model_name}},
+            "errors": [f"junior_3 error: {e}"],
+        }

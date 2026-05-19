@@ -1,0 +1,16 @@
+[project]
+name = "bio-medical-research-system"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115.0",
+    "langchain-core>=0.3.0",
+    "langgraph>=1.0.9",
+    "python-dotenv>=1.0.0",
+    "rich>=14.3.3",
+    "tavily-python>=0.7.21",
+    "uvicorn>=0.34.0",
+    "google-genai>=1.71.0",
+]
